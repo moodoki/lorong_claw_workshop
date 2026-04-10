@@ -1,0 +1,571 @@
+---
+title: "Build a Mini OpenClaw"
+subtitle: "Understanding AI Agents by Making One"
+format:
+  revealjs:
+    theme: dark
+    slide-number: true
+    hash-type: number
+    center: false
+    self-contained: true
+    smaller: true
+    scrollable: true
+    transition: fade
+    width: 1280
+    height: 720
+    code-block-height: 450px
+    css: workshop_visual_aids.css
+---
+
+# What Is OpenClaw?
+
+## The Hype
+
+300,000+ GitHub stars. "AGI in your pocket."
+
+Negotiates insurance claims. Manages calendars. Debugs code.
+All from a WhatsApp message.
+
+. . .
+
+**Is it magic?**
+
+. . .
+
+No. It's a well-engineered set of simple components.
+
+## OpenClaw: The Key Insight
+
+Most chatbots: you go **to the AI** (a website, an app)
+
+OpenClaw flips it: the AI comes **to you** — WhatsApp, Telegram, Slack, Discord
+
+. . .
+
+And it doesn't just talk. It **does things:**
+
+- Reads your files
+- Sends emails
+- Manages your calendar
+- Browses the web
+- Runs code
+
+## OpenClaw Architecture
+
+```{mermaid}
+%%{init: {'theme': 'dark', 'themeVariables': {'edgeLabelBackground': '#0a0a14', 'lineColor': '#8888ff', 'tertiaryTextColor': '#e0e0ff'}, 'flowchart': {'nodeSpacing': 30, 'rankSpacing': 60}} }%%
+graph LR
+  A["🔌 Messaging Channels<br/>WhatsApp, Telegram,<br/>Slack, Discord, ..."] -->|messages in/out| B["⚙️ Gateway<br/>(control plane)"]
+  B -->|invokes| D["🛠️ Capabilities<br/>Files, Browser, Shell,<br/>Calendar, Email, Skills..."]
+  B -->|routes to| C["🤖 Agent Runtime<br/>LLM + Memory + Tool Use"]
+  C <-.->|tool calls| D
+```
+
+**Three things the Gateway does:**
+
+1. **Connects channels** — 20+ messaging platforms, one interface
+2. **Runs the agent loop** — context → LLM → tool calls → response
+3. **Manages state** — sessions, memory, skills, all local
+
+# Our Approach
+
+## Architecture First, Then Build
+
+We draw the **full target** before writing a single prompt.
+
+Then build it **one component at a time.**
+
+```{mermaid}
+%%{init: {'theme': 'dark', 'themeVariables': {'primaryColor': '#2a2a4a', 'primaryTextColor': '#e0e0ff', 'primaryBorderColor': '#6666aa', 'edgeLabelBackground': '#0a0a14', 'lineColor': '#7799cc', 'tertiaryTextColor': '#ccddff', 'clusterBkg': '#0e0e1e', 'clusterBorder': '#4e4e8a'}, 'flowchart': {'nodeSpacing': 5, 'rankSpacing': 50, 'curve': 'basis', 'padding': 4, 'subGraphTitleMargin': {'top': 2, 'bottom': 2}}} }%%
+graph LR
+  spacer[" "] ~~~ T
+  T["📱 Telegram<br/>(private, 1 user)"]
+
+  subgraph Bot[" 🐍 Bot Server · Python "]
+    direction TB
+    CTX["📄 Context Files<br/><code>AGENTS.md</code><br/><code>SOUL.md</code><br/><code>USER.md</code><br/><code>MEMORY.md</code>"]
+    TOOLS["🛠️ Tools<br/>clock · dice · calc"]
+    JQ["⏰ JobQueue<br/>timer → proactive msgs"]
+  end
+
+  L["🧠 LLM<br/>(OpenRouter)"]
+
+  T <-->|"① channel"| Bot
+  CTX -->|"② system prompt"| L
+  Bot <-->|"③ tool calling"| L
+  JQ -.->|"④ scheduled"| T
+
+  style spacer fill:none,stroke:none,color:transparent
+  style Bot fill:#0e0e1e,stroke:#4e4e8a,color:#ccddff
+  style T fill:#1a3a1a,stroke:#4ec94e,color:#c0f0c0
+  style L fill:#1a2a3a,stroke:#4e9ee8,color:#a0d0ff
+  style CTX fill:#2a2a3a,stroke:#8888cc,color:#d0d0ff
+  style TOOLS fill:#2a2a3a,stroke:#8888cc,color:#d0d0ff
+  style JQ fill:#2a2a3a,stroke:#8888cc,color:#d0d0ff
+```
+
+## The Phases
+
+| Phase | What we build | OpenClaw equivalent |
+|-------|--------------|---------------------|
+| **1. Echo Bot** | Telegram ↔ Bot, private | Channel bridge + allowlist |
+| **2. AI Brain + Context** | LLM + AGENTS/SOUL/USER/MEMORY.md | Provider + runtime + memory |
+| **3. Tool Calling** | Clock, dice, calculator | Tool-use loop |
+| **4. Scheduled Messages** | Timer-triggered proactive messages | Cron / heartbeat system |
+
+Each phase = one architectural component.
+
+
+## The "Most Probable" Solution
+
+::: {.warn-block}
+**A coding agent gives you the *most probable* solution — the average of everything it has seen.**
+:::
+
+Say "build me a Telegram bot" and you'll get *a* bot, but it might:
+
+- Use **webhooks** instead of polling
+- **Hardcode** the token instead of using `.env`
+- Pick a **different library** than the one we need
+
+. . .
+
+**The real skill:** knowing which details matter enough to specify.
+
+Our prompts are deliberately detailed about architectural choices, silent about everything else.
+
+## Antigravity: Plan Mode vs Fast Mode
+
+| Mode | When to use | What happens |
+|------|------------|--------------|
+| **Plan mode** | New phases, big changes | Agent shows plan → you review → then executes |
+| **Fast mode** | Fixes, small tweaks, debugging | Agent executes immediately |
+
+**Rule of thumb:**
+
+- 🟢 **Plan mode** at the start of each phase
+- ⚡ **Fast mode** for debugging and small changes within a phase
+
+## Schedule
+
+| Time | Block | Component |
+|------|-------|-----------|
+| 16:00–16:15 | Architecture & Approach | *This section* |
+| 16:15–16:40 | Account Setup | Telegram + OpenRouter + Antigravity |
+| 16:40–16:55 | **Phase 1** — Echo Bot | Messaging channel |
+| 16:55–17:15 | **Phase 2** — AI Brain + Context | LLM provider + context files |
+| 17:15–17:25 | Break | |
+| 17:25–17:40 | **Phase 3** — Give It Hands | Tool-calling loop |
+| 17:40–17:55 | **Phase 4** — Proactive Messages | Scheduler |
+| 17:55–18:00 | Wrap-up & Show | Map back to OpenClaw |
+
+# Setup
+
+## 1A. Create a Telegram Bot
+
+1. Open Telegram → search for **@BotFather** → start chat
+2. Send `/newbot`
+3. Choose a **name** and **username** (must end in `bot`)
+4. Copy the **API token** — save it for later
+5. Search for **@userinfobot** → get your **user ID**
+6. Save both — they go into the `.env` file
+
+::: {.warn-block}
+**Treat the bot token like a password.** Never paste it into Antigravity's chat.
+:::
+
+## 1B. Create an OpenRouter Account
+
+**OpenRouter** = unified API gateway for hundreds of LLMs.
+One key, all providers. Free tier available.
+
+1. Go to [openrouter.ai](https://openrouter.ai) → **Sign Up**
+2. Go to [openrouter.ai/keys](https://openrouter.ai/keys) → **Create Key**
+3. Copy the key — save it for later
+
+::: {.info-block}
+**No credit card needed.** Free tier: 20 req/min, 200 req/day.
+
+Model: `nvidia/nemotron-3-nano-30b-a3b:free`
+:::
+
+## 1C. Open Antigravity
+
+**Google Antigravity** = free agent-first IDE by Google.
+Describe what you want → AI writes and runs the code.
+Plan mode shows the approach first. Fast mode executes immediately.
+
+1. Launch Antigravity → sign in with Google
+2. Open workspace folder (e.g. `telegram-bot`)
+3. Choose **Agent-assisted development**
+4. Set to **Fast mode** for setup
+
+**Sanity check** — type into Agent Manager:
+
+::: {.prompt-block}
+"Create a Python file called hello.py that prints 'Hello, world!' and run it in the terminal."
+:::
+
+## 1D. Create Your Secrets File {.smaller}
+
+::: {.warn-block}
+**Never paste API keys into the chat.** Secrets belong in files.
+:::
+
+In **Fast mode**, prompt Antigravity:
+
+::: {.prompt-block}
+"Create a `.env` file with this template, and a `.gitignore` that includes `.env`:"
+
+```
+TELEGRAM_BOT_TOKEN=your-telegram-bot-token-here
+OPENROUTER_API_KEY=your-openrouter-api-key-here
+TELEGRAM_USER_ID=your-telegram-user-id-here
+```
+:::
+
+Then **open `.env` in the editor** and replace placeholders with your actual values.
+
+# Phase 1 — Echo Bot (Private)
+
+## Phase 1: Goal
+
+> **Architecture component:** Messaging channel + access control
+
+Build a bot that **echoes messages back** and **only responds to you**.
+
+No AI yet — just proving the Telegram wiring works.
+
+. . .
+
+::: {.warn-block}
+**Why so specific?** We name the library, the mode, where secrets come from. "Build me a Telegram bot" would give us *a* bot — but with wrong defaults.
+:::
+
+**Switch to Plan mode.**
+
+## Phase 1: Prompt {.smaller}
+
+::: {.prompt-block}
+"Build a Python Telegram bot using the `python-telegram-bot` library. It should:
+
+- respond to the `/start` command with a welcome message
+- echo back any text message the user sends
+- ONLY respond to the Telegram user ID specified in the `TELEGRAM_USER_ID` environment variable — silently ignore all messages from any other user
+- use polling mode (not webhooks)
+- read the bot token from the `TELEGRAM_BOT_TOKEN` environment variable
+- load all environment variables from the `.env` file using `python-dotenv`
+
+Do NOT hardcode any tokens or IDs in the source code. All secrets must come from the `.env` file. Run the bot."
+:::
+
+## Phase 1: Check It Works
+
+::: {.check-block}
+1. Open Telegram on your phone
+2. Search for your bot by username
+3. Send `/start` → welcome message?
+4. Send any text → echoed back?
+:::
+
+**If it doesn't work** → switch to **Fast mode**:
+
+::: {.prompt-block}
+"The bot isn't responding. Can you check the logs and tell me what's wrong?"
+:::
+
+or
+
+::: {.prompt-block}
+"I'm getting an error about [paste error]. Can you fix it?"
+:::
+
+# Phase 2 — AI Brain + Context Files
+
+## Phase 2A: Wire in the LLM
+
+> **Architecture component:** LLM provider (Bot Server ↔ OpenRouter)
+
+Replace echo with intelligence. **Stay in Plan mode.**
+
+::: {.prompt-block}
+"Modify the bot so that instead of echoing messages, it sends the user's message to an LLM via OpenRouter and replies with the AI's response.
+
+OpenRouter details:
+
+- API base URL: `https://openrouter.ai/api/v1`
+- API key: read from `OPENROUTER_API_KEY` env var (already in `.env`)
+- Model: `nvidia/nemotron-3-nano-30b-a3b:free`
+- OpenAI-compatible — use the `openai` Python library with custom base URL
+
+Add a system prompt: 'You are a helpful and friendly assistant. Keep your replies concise.'
+
+Do NOT hardcode the API key anywhere in the code."
+:::
+
+## Phase 2A: Check It Works
+
+::: {.check-block}
+Send your bot: **"What is the capital of France?"**
+
+You should get an AI-generated response (not an echo).
+:::
+
+. . .
+
+The messaging pipeline now works: **Telegram → Bot → LLM → Reply**
+
+But the system prompt is a hardcoded string. Let's fix that.
+
+## Phase 2B: Context Files — The OpenClaw Way
+
+In OpenClaw, identity, rules, and memory live in **markdown files**
+loaded into the system prompt on **every LLM call**.
+
+| File | Purpose |
+|------|---------|
+| `AGENTS.md` | Workspace rules — how the bot behaves on every request |
+| `SOUL.md` | Personality, style, and boundaries |
+| `USER.md` | User preferences, answer style, interests, opinions |
+| `MEMORY.md` | Conversation log — appended after every exchange |
+
+This is **config-first**: customize the agent by editing text files, not code.
+
+**Stay in Plan mode** — this is the biggest change.
+
+## Phase 2B: Prompt (1/2) {.smaller}
+
+::: {.prompt-block}
+"Refactor the bot's context system to work like OpenClaw. Create four markdown files and modify the bot to read them on every LLM call:
+
+1\. `AGENTS.md` — workspace rules (read SOUL/USER/MEMORY, be concise, memory system description)
+
+2\. `SOUL.md` — personality: friendly, direct, slightly witty. Lead with answers. Skip filler. Have opinions. Dry wit. Keep it phone-readable.
+
+3\. `USER.md` — user profile with sections for: Identity (name, location, occupation), Preferences (answer style, language, recommendation format), Interests, Opinions & Context (dietary, tool preferences, scheduling), Notes
+
+4\. `MEMORY.md` — empty, just header: `# MEMORY.md — Conversation Log`
+
+5\. Create empty `memory/` directory
+:::
+
+## Phase 2B: Prompt (2/2) {.smaller}
+
+::: {.prompt-block}
+6\. Modify the bot so that on every LLM call, it:
+
+- Reads AGENTS.md, SOUL.md, and USER.md and concatenates them to build the system prompt
+- Reads MEMORY.md and appends it as conversation context
+- After each exchange, appends a timestamped log entry to MEMORY.md:
+
+```
+## YYYY-MM-DD HH:MM
+**User:** (their message)
+**Bot:** (your reply)
+```
+
+Keep the existing user ID restriction and OpenRouter configuration."
+:::
+
+**After the agent finishes:** open `USER.md` in the editor and fill in your details.
+
+## Phase 2B: Check It Works
+
+::: {.check-block}
+1. Chat with your bot for a few messages
+2. Open `MEMORY.md` → timestamped log entries?
+3. Edit `SOUL.md` → change personality (e.g. "speak like a pirate") → send a message → new style?
+4. Test `USER.md` preferences → ask "suggest something for dinner" with a dietary preference set
+5. Ask **"What do you know about me?"**
+:::
+
+. . .
+
+**The bot's behavior is now determined by text files, not code.**
+
+Change a file → behavior changes. No restart needed.
+
+# ☕ Break
+
+## Break — 10 minutes
+
+Back at **17:25** for Phase 3.
+
+# Phase 3 — Give It Hands
+
+## Phase 3: Tool Calling
+
+> **Architecture component:** Tool-use loop
+
+The bot can talk. Now it needs to **do things.**
+
+The LLM doesn't know the current time. It can't do math reliably. But it can **request a tool call**, and your bot executes it.
+
+```{mermaid}
+%%{init: {'theme': 'dark'} }%%
+graph LR
+  U["💬 User message"] --> LLM["🧠 LLM decides<br/>to call a tool"]
+  LLM --> BOT["⚡ Bot executes tool"]
+  BOT --> RES["📥 Result"]
+  RES --> LLM2["🧠 LLM writes<br/>final reply"]
+  LLM2 --> R["💬 User"]
+```
+
+This is exactly how OpenClaw works: the LLM reasons about *what* to do, the runtime handles *doing* it.
+
+**Switch to Plan mode.**
+
+## Phase 3: Prompt {.smaller}
+
+::: {.prompt-block}
+"Add tool calling to the bot. Define three simple Python tools:
+
+1. `get_current_time` — returns the current date and time
+2. `roll_dice(sides)` — random dice roll (default 6 sides)
+3. `calculate(expression)` — safely evaluates a math expression
+
+Register these as tools the LLM can call. When the user sends a message, pass available tools to the OpenRouter API. If the LLM responds with a tool call, execute the function, then send the result back to the LLM for a final response.
+
+Use the OpenAI-compatible function calling format."
+:::
+
+## Phase 3: Check It Works
+
+::: {.check-block}
+- **"What time is it right now?"** → calls `get_current_time`
+- **"Roll me a 20-sided dice"** → calls `roll_dice`
+- **"What's 1337 times 42?"** → calls `calculate`
+:::
+
+If tool calling doesn't work → **Fast mode:**
+
+::: {.prompt-block}
+"Implement tool calling manually: describe tools in the system prompt, ask the LLM to respond with JSON like `{"tool": "get_current_time", "args": {}}`, parse it, execute, and send result back."
+:::
+
+# Phase 4 — Proactive Messages
+
+## Phase 4: Scheduled Triggers
+
+> **Architecture component:** Scheduler / event triggers
+
+Until now, the bot only speaks when spoken to.
+
+OpenClaw can run **cron jobs, reminders, and automations on a schedule.**
+
+We'll add the same: a message that fires **on a timer**.
+
+**Switch to Plan mode.**
+
+## Phase 4: Prompt {.smaller}
+
+::: {.prompt-block}
+"Add a `/subscribe` command to the bot. When a user sends `/subscribe`, save their chat ID and start sending them a message every 60 seconds — a 'time check' with the current time (use the `get_current_time` tool from earlier).
+
+Add an `/unsubscribe` command that stops the scheduled messages.
+
+Use the `python-telegram-bot` library's built-in `JobQueue` for scheduling. The scheduled message should be sent proactively — the user does NOT need to send a message to receive it."
+:::
+
+## Phase 4: Check It Works
+
+::: {.check-block}
+1. Send `/subscribe`
+2. Wait ~60 seconds → bot messages you without you doing anything?
+3. Send `/unsubscribe` → messages stop?
+:::
+
+. . .
+
+**Your bot is now autonomous.** It acts on its own schedule.
+
+## Bonus: End-of-Day Summary {.smaller}
+
+In Phase 2 we created the `memory/` folder but never implemented archiving. **Plan mode.**
+
+::: {.prompt-block}
+"Add a daily job at 23:55 that:
+
+1. Reads MEMORY.md
+2. Saves verbatim copy to `memory/YYYY-MM-DD.md`
+3. Sends contents to LLM to generate a summary → saves to `memory/YYYY-MM-DD-summary.md`
+4. Clears MEMORY.md back to just the header
+5. Sends user: 'End of day — archived conversations and summary. Starting fresh tomorrow.'
+
+Use JobQueue. For testing, change to every 2 minutes."
+:::
+
+Fully autonomous: reviews its own log, summarizes, archives, resets, notifies.
+
+# Wrap-Up
+
+## From Workshop Bot to OpenClaw
+
+| What you built | OpenClaw equivalent |
+|---------------|---------------------|
+| Telegram echo bot (private) | Channel bridge + `allowFrom` |
+| OpenRouter LLM call | Provider layer (model-agnostic) |
+| AGENTS / SOUL / USER.md | Config-first context injection |
+| MEMORY.md + daily archives | Persistent memory (local markdown) |
+| Tool calling | Agent tool-use loop |
+| Scheduled messages | Cron / heartbeat system |
+
+The jump to full OpenClaw = more channels, more tools, more triggers, a plugin system (Skills).
+
+**The fundamental patterns are what you already have running.**
+
+## The Core Lesson
+
+::: {.warn-block}
+**A coding agent gives you the most probable solution.**
+
+The real skill is knowing which details to specify.
+:::
+
+1. **Specify what matters** — library, protocol, secrets, architecture
+2. **Iterate in small steps** — one component at a time
+3. **Read before you prompt** — catch wrong defaults early
+4. **Describe problems, not solutions** — you're the architect
+5. **Start from the architecture** — draw the diagram first
+
+## Quick Reference
+
+| Item | Value |
+|------|-------|
+| Antigravity | [antigravity.google](https://antigravity.google/) |
+| BotFather | `@BotFather` in Telegram |
+| User ID | `@userinfobot` in Telegram |
+| OpenRouter | [openrouter.ai](https://openrouter.ai) |
+| API base | `https://openrouter.ai/api/v1` |
+| Model | `nvidia/nemotron-3-nano-30b-a3b:free` |
+| Rate limits | 20 req/min, 200 req/day |
+
+## Go Further
+
+**Take-home challenges** (see handout):
+
+- Load daily summaries into context
+- Conversation memory in the LLM call (last 10 messages as `messages` array)
+- `/reset` command, `/soul` command
+- Add weather tool, more tools
+- **Observability** — LangSmith via OpenRouter Broadcast
+- **Go fully local** — Ollama replaces OpenRouter
+
+**Explore OpenClaw:**
+
+- Install: `npm install -g openclaw@latest` → `openclaw onboard`
+- Docs: [docs.openclaw.ai](https://docs.openclaw.ai)
+- Source: [github.com/openclaw/openclaw](https://github.com/openclaw/openclaw)
+
+## Thank You
+
+**You built an AI agent today.**
+
+Not a toy demo — the real architecture:
+channel + context files + LLM + tools + scheduler.
+
+The same patterns behind every AI agent product shipping in 2026.
+
+. . .
+
+🦞

@@ -1,0 +1,17 @@
+project:
+  type: default
+  output-dir: .
+
+format:
+  revealjs:
+    theme: dark
+    slide-number: true
+    hash-type: number
+    center: false
+    self-contained: true
+    code-block-height: 500px
+    smaller: true
+    scrollable: true
+    transition: fade
+    width: 1280
+    height: 720

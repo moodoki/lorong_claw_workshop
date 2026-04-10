@@ -1,0 +1,14 @@
+.reveal pre code { font-size: 0.65em; line-height: 1.4; }
+.reveal .prompt-block { background: #1a3a1a; border-left: 4px solid #4ec94e; padding: 15px 20px; font-size: 0.72em; line-height: 1.5; border-radius: 4px; }
+.reveal .prompt-block pre code { font-size: 0.95em; }
+.reveal .warn-block { background: #3a2a1a; border-left: 4px solid #e8a838; padding: 12px 18px; font-size: 0.8em; border-radius: 4px; }
+.reveal .info-block { background: #1a2a3a; border-left: 4px solid #4e9ee8; padding: 12px 18px; font-size: 0.8em; border-radius: 4px; }
+.reveal .check-block { background: #1a2a2a; border-left: 4px solid #38d8d8; padding: 12px 18px; font-size: 0.8em; border-radius: 4px; }
+.reveal table { font-size: 0.7em; }
+.reveal h2 { font-size: 1.3em; }
+.reveal .mermaid .cluster rect { fill: #0e0e1e !important; stroke: #4e4e8a !important; }
+.reveal .mermaid .cluster span { color: #ccddff !important; }
+.reveal .slide-title { color: #4ec94e; }
+.reveal .slides section { text-align: left; overflow-wrap: break-word; word-wrap: break-word; }
+.reveal ol, .reveal ul { display: block; width: 100%; margin-left: 0; padding-left: 1.2em; }
+.reveal li { margin-bottom: 0.3em; }
